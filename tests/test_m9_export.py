@@ -115,7 +115,7 @@ def _godot() -> str | None:
 
 GODOT_CHECK = """extends SceneTree
 func _initialize():
-	for f in ["car.glb", "limb.glb"]:
+	for f in ["car.glb", "limb.glb", "car.fbx", "limb.fbx"]:
 		var scene = load("res://" + f)
 		if scene == null:
 			print("FAIL load " + f)
@@ -146,6 +146,9 @@ def test_godot_imports_exports(tmp_path):
     export(car.scene, proj / "car.glb", ExportOptions(keep_separate=True, pivot="bounds_center"), palette=car.palette)
     limb = convert(meshes.skinned_cylinder(), Settings(target_tris=150, tex_size=32))
     export(limb.scene, proj / "limb.glb", ExportOptions(), palette=limb.palette)
+    export(car.scene, proj / "car.fbx", ExportOptions(format="fbx", keep_separate=True, pivot="bounds_center"),
+           palette=car.palette)
+    export(limb.scene, proj / "limb.fbx", ex.preset("unity"), palette=limb.palette)
     (proj / "check.gd").write_text(GODOT_CHECK)
     g = _godot()
     subprocess.run([g, "--headless", "--path", str(proj), "--import"], capture_output=True, timeout=180)
@@ -154,4 +157,6 @@ def test_godot_imports_exports(tmp_path):
     print(out)
     assert "OK car.glb meshes=5" in out
     assert "OK limb.glb meshes=1 skeletons=1 anims=1" in out
+    assert "OK car.fbx meshes=5" in out  # Godot's own FBX importer reads the binary FBX writer's output
+    assert "OK limb.fbx meshes=1 skeletons=1 anims=1" in out
     assert "filter=0" in out  # BaseMaterial3D.TEXTURE_FILTER_NEAREST from the glTF sampler

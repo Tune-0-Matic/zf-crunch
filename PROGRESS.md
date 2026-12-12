@@ -35,6 +35,10 @@ OBJ reader flips v. Matrices 4x4 used as M @ column vector.
 - M2: decimate → xatlas → bake albedo → quantise → dither → OBJ/GLB export, CLI, determinism test.
 
 ## Known issues
+- FBX reader: curves evaluated linearly (tangents ignored; Blender/Maya "bake" exports match exactly),
+  only the first animation layer, InheritType ignored, blend shapes ignored, ASCII-embedded textures ignored.
+- FBX writer: Euler rotation keys between sparse quaternion keys interpolate slightly differently from
+  slerp; use Resample FPS for exact stepped playback. Texture filtering cannot be stored in FBX (helpers set it).
 - Preserve-original-UVs decimation locks UV seams as borders, so seam-heavy meshes stop above the target
   (pymeshlab's texture-aware collapse needs per-wedge texture ids its Python API cannot set).
 - Error-diffusion dithers are a per-pixel Python loop: ~0.2 s at 256 px, seconds at 2048 px.

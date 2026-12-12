@@ -13,8 +13,11 @@ IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".tga", ".bmp", ".tif", ".tiff", ".webp",
 
 
 def candidate_dirs(model_dir: Path) -> list[Path]:
-    """Folders searched, in priority order: model folder, textures subfolders, other subfolders, siblings."""
+    """Folders searched, in priority order: model folder, textures subfolders, textures folders up to two
+    levels up (packs often keep Exports/FBX next to Textures), other subfolders, siblings."""
     dirs = [model_dir, model_dir / "textures", model_dir / "Textures"]
+    for up in (model_dir.parent, model_dir.parent.parent):
+        dirs += [up / "textures", up / "Textures"]
     if model_dir.is_dir():
         dirs += sorted(p for p in model_dir.iterdir() if p.is_dir())
     parent = model_dir.parent
