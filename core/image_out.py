@@ -34,7 +34,7 @@ def save_png(tex: Texture, path: str | Path, indexed: bool = False, palette: np.
     own colours); fully transparent texels get one extra transparent palette entry."""
     rgba = to_uint8(tex.data)
     if not indexed:
-        Image.fromarray(rgba, "RGBA").save(path, optimize=True)
+        Image.fromarray(rgba, "RGBA").save(path, format="PNG", optimize=True)
         return
     opaque = rgba[..., 3] >= 128
     if palette is None:
@@ -53,6 +53,6 @@ def save_png(tex: Texture, path: str | Path, indexed: bool = False, palette: np.
     im.putpalette(pal)
     if has_alpha:
         trns = bytes([255] * len(palette) + [0])
-        im.save(path, transparency=trns, optimize=True)
+        im.save(path, format="PNG", transparency=trns, optimize=True)
     else:
-        im.save(path, optimize=True)
+        im.save(path, format="PNG", optimize=True)

@@ -164,12 +164,13 @@ def read_obj(path: str | Path) -> Scene:
     return scene
 
 
-def save_texture(tex: Texture, out_dir: Path, stem: str) -> str:
-    """Write or copy a texture next to an exported model; returns the file name used."""
+def save_texture(tex: Texture, out_dir: Path, stem: str, palette: np.ndarray | None = None) -> str:
+    """Write or copy a texture next to an exported model; returns the file name used.
+    palette ((K, 3) uint8) writes an indexed PNG."""
     if tex.data is not None:
         from .image_out import save_png
         name = f"{stem}.png"
-        save_png(tex, out_dir / name)
+        save_png(tex, out_dir / name, indexed=palette is not None, palette=palette)
         return name
     src = Path(tex.path)
     name = src.name
@@ -178,7 +179,8 @@ def save_texture(tex: Texture, out_dir: Path, stem: str) -> str:
     return name
 
 
-def write_obj(scene: Scene, path: str | Path, texture_stem: str | None = None) -> list[str]:
+def write_obj(scene: Scene, path: str | Path, texture_stem: str | None = None,
+              palette: np.ndarray | None = None) -> list[str]:
     """Write every mesh node in world space. Returns warnings (rigging and pivots are not kept)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -194,7 +196,8 @@ def write_obj(scene: Scene, path: str | Path, texture_stem: str | None = None) -
         mtl += [f"newmtl {m.name}", "Ka 0 0 0", "Kd {:.6f} {:.6f} {:.6f}".format(*m.base_color[:3]),
                 "Ks 0 0 0", f"d {m.base_color[3]:.6f}", "illum 1"]
         if m.base_color_tex is not None:
-            name = save_texture(m.base_color_tex, path.parent, stem if len(scene.materials) == 1 else f"{stem}_{mi}")
+            name = save_texture(m.base_color_tex, path.parent, stem if len(scene.materials) == 1 else f"{stem}_{mi}",
+                                palette)
             mtl.append(f"map_Kd {name}")
             if m.alpha_mode != "OPAQUE":
                 mtl.append(f"map_d -imfchan m {name}")

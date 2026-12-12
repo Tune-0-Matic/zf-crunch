@@ -35,4 +35,7 @@ OBJ reader flips v. Matrices 4x4 used as M @ column vector.
 - M2: decimate → xatlas → bake albedo → quantise → dither → OBJ/GLB export, CLI, determinism test.
 
 ## Known issues
-- none yet
+- Preserve-original-UVs decimation locks UV seams as borders, so seam-heavy meshes stop above the target
+  (pymeshlab's texture-aware collapse needs per-wedge texture ids its Python API cannot set).
+- Error-diffusion dithers are a per-pixel Python loop: ~0.2 s at 256 px, seconds at 2048 px.
+- FBX (io_fbx) and .blend (io_blend) modules arrive in M4/M5; loader/export already route to them.
