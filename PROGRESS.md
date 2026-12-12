@@ -52,16 +52,33 @@ OBJ reader flips v. Matrices 4x4 used as M @ column vector.
   back identical, Blender 5.4 import poses match to 1e-4 (tools/blender_fbx_check.py), ufbx parses our
   files, Godot 4.7.2 imports car.fbx (5 meshes) and limb.fbx (skeleton + anim). Unity unverified (by rule).
 
+- M5: .blend reader without Blender: core/blend_file.py (classic 12-byte and 4.x/5.x 'BLENDER17-01' headers,
+  20/24/32-byte BHeads, zstd/gzip, SDNA structs, pointer lookup scoped per datablock because Blender 5
+  reuses data addresses across IDs) + core/io_blend.py (5.x AttributeStorage, 3.5-4.x CustomData, 2.8-3.4
+  MVert/MPoly/MLoop; object transforms incl. rotation modes, deltas, parent inverse, saved obmat ≤3.x;
+  view-layer visibility (excluded/hidden collections and objects skipped); material slots incl.
+  object-linked; Principled/Diffuse/Emission graphs → colour, alpha, normal (+strength), metallic
+  (+channel via Separate), emission, AO via name; packed + external images; Mirror modifier incl. mirror
+  object and plane-face merge). Verified per object against Blender 5.4 (tools/blender_blend_check.py):
+  triangles, world bounds and UVs match on 2.93 / 4.02 / 5.01 / 5.04 files and a generated fixture
+  (tools/blender_blend_fixture.py, built at test time).
+- Extra: pymeshlab calls serialised with a lock (preview + batch in parallel crashed the process);
+  UI shows a non-blocking Geometry-tab warning when Preserve original UVs misses the triangle target.
+
 ## Measured numbers
 - Atlas utilisation, Pixel Size mode, padding 1 (tpu 16 / 64): cube 1.000/1.000, car 0.967/0.966,
   sphere 0.830/0.781, torus 0.776/0.754.
 - Suzanne 63k → 1k tris: 4.3 s (3.3 s decimation). c4 corvette 157k tris, 61 pieces → 1.5k @256 px: ~11 s.
 - 5k-tri sphere @256 px: atlas 2.3 s, AO adds ~0.45 s (target < 1 s).
-- Test suite: 140 passed (~77 s).
+- Test suite: 157 tests (~5 min with the Blender comparisons).
 
 ## Next
-- M5: .blend reader (SDNA, zstd/gzip, packed/external images, Principled BSDF maps, Mirror modifier).
-- Then M10 (projects/prefs tests), M11 (performance: decimation + atlas time), M12 (build, CI, docs).
+- M10 (projects/prefs tests), M11 (performance), M12 (build, CI, docs).
+- User asks (2026-12-12), required before M11 closes:
+  1. Mixamo 'With Skin' FBX in test_assets/mixamo/ → tests/test_m4_fbx.py::test_mixamo_* (skip until the
+     file exists) compare our reader, our writer and Blender's import; fix curve/layer handling if they fail.
+  2. Hard targets with before/after timings: Suzanne < 1.5 s, 157k Corvette < 4 s, xatlas on 5k tris < 1 s.
+  3. Done: Preserve-UVs shortfall warning in the UI.
 
 ## Known issues
 - FBX reader: curves evaluated linearly (tangents ignored; Blender/Maya "bake" exports match exactly),
@@ -71,4 +88,7 @@ OBJ reader flips v. Matrices 4x4 used as M @ column vector.
 - Preserve-original-UVs decimation locks UV seams as borders, so seam-heavy meshes stop above the target
   (pymeshlab's texture-aware collapse needs per-wedge texture ids its Python API cannot set).
 - Error-diffusion dithers are a per-pixel Python loop: ~0.2 s at 256 px, seconds at 2048 px.
-- .blend (io_blend) arrives in M5; loader already routes to it.
+- .blend: static only (armatures, shape keys, modifiers other than Mirror ignored); 5.x object transforms
+  are rebuilt from fields, so animated/constrained objects show their unanimated transform; n-gons are
+  fan-triangulated (concave n-gons may fold); only the first scene / view layer decides visibility.
+- Timing tests are sensitive to other CPU load (an external ffmpeg job pushed AO from 0.45 s to 1.1 s).

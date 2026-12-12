@@ -182,3 +182,12 @@ def test_cli_glob_and_obj_format(tmp_path):
         write_obj(meshes.cube(), tmp_path / f"{n}.obj")
     assert run([str(tmp_path / "*.obj"), "--out", str(tmp_path / "o"), "--format", "obj", "--tex", "32"]) == 0
     assert (tmp_path / "o" / "a.obj").is_file() and (tmp_path / "o" / "b.obj").is_file()
+
+
+def test_parallel_conversions_do_not_crash():
+    """Preview + batch convert run in different threads; pymeshlab must be serialised."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(4) as ex:
+        runs = list(ex.map(lambda _: convert(meshes.torus(), Settings(target_tris=200, tex_size=32)).stats["triangles"],
+                           range(6)))
+    assert runs == [200] * 6

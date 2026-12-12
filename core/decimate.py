@@ -6,11 +6,13 @@ collapse in pymeshlab's per-vertex quality, so weights/colours/UVs transfer exac
 from __future__ import annotations
 
 import logging
+import threading
 
 import numpy as np
 import pymeshlab
 
 log = logging.getLogger(__name__)
+_MESHLAB = threading.Lock()  # pymeshlab is not thread-safe: two collapses at once crash the process
 
 
 def weld_key(positions: np.ndarray, uvs: np.ndarray | None = None, tol: float = 1e-6,
@@ -28,6 +30,11 @@ def weld_key(positions: np.ndarray, uvs: np.ndarray | None = None, tol: float = 
 
 
 def _collapse(pos: np.ndarray, faces: np.ndarray, ids: np.ndarray, target: int, keep_border: bool) -> tuple:
+    with _MESHLAB:
+        return _collapse_locked(pos, faces, ids, target, keep_border)
+
+
+def _collapse_locked(pos: np.ndarray, faces: np.ndarray, ids: np.ndarray, target: int, keep_border: bool) -> tuple:
     ms = pymeshlab.MeshSet()
     ms.add_mesh(pymeshlab.Mesh(vertex_matrix=pos.astype(np.float64), face_matrix=faces.astype(np.int32),
                                v_scalar_array=ids.astype(np.float64)))

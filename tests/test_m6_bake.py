@@ -50,13 +50,15 @@ def test_ao_speed_5k_tris_256px():
     st1 = Settings(target_tris=6000, tex_size=256, occlusion=1.0)
     sources = gather(s, st0)
     lows, atlas = build_low(sources, reduce(sources, st0), st0)
-    t = time.perf_counter()
-    bake(sources, lows, s.materials, atlas.width, atlas.height, st0)
-    base = time.perf_counter() - t
-    t = time.perf_counter()
-    bake(sources, lows, s.materials, atlas.width, atlas.height, st1)
-    with_ao = time.perf_counter() - t
-    assert with_ao - base < 1.0, f"AO took {with_ao - base:.2f}s"
+    def best(st) -> float:  # best of 3: the full suite runs Blender subprocesses alongside
+        times = []
+        for _ in range(3):
+            t = time.perf_counter()
+            bake(sources, lows, s.materials, atlas.width, atlas.height, st)
+            times.append(time.perf_counter() - t)
+        return min(times)
+    extra = best(st1) - best(st0)
+    assert extra < 1.0, f"AO took {extra:.2f}s"
 
 
 def test_map_ao_is_used():

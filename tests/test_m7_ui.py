@@ -35,6 +35,17 @@ def test_headless_screenshot_has_no_gl_errors(app, tmp_path):
     assert px.max() > px.min()  # something other than background was drawn
 
 
+def _settle(app, w) -> None:
+    """Run queued/debounced conversions to completion and deliver their signals."""
+    for _ in range(3):
+        w.converter.wait()
+        app.processEvents()
+        w.converter.timer.stop()
+        w.converter._start() if w.converter.pending or w.converter.timer.isActive() else None
+        w.converter.wait()
+        app.processEvents()
+
+
 def test_window_convert_undo_redo(app, tmp_path):
     from core.io_gltf import write_gltf
     from ui.mainwindow import MainWindow
@@ -43,13 +54,7 @@ def test_window_convert_undo_redo(app, tmp_path):
     w = MainWindow(Prefs())
 
     def settle():
-        for _ in range(3):
-            w.converter.wait()
-            app.processEvents()
-            w.converter.timer.stop()
-            w.converter._start() if w.converter.pending or w.converter.timer.isActive() else None
-            w.converter.wait()
-            app.processEvents()
+        _settle(app, w)
 
     assert w.open_file(str(tmp_path / "torus.glb"))
     settle()
@@ -114,3 +119,29 @@ def test_dialogs_construct(app):
     assert d.table.rowCount() == 5 and d.options().keep_separate
     BatchDialog(Settings(), ExportOptions(), Prefs())
     PreferencesDialog(Prefs())
+
+
+def test_preserve_uvs_shortfall_warning(app, tmp_path):
+    """Preserve original UVs can stall above the target: the UI says so next to the controls, without a dialog."""
+    from core.io_gltf import write_gltf
+    from ui.mainwindow import MainWindow
+    from ui.prefs import Prefs
+    write_gltf(meshes.uv_sphere(), tmp_path / "s.glb")
+    w = MainWindow(Prefs())
+    assert w.open_file(str(tmp_path / "s.glb"))
+    _settle(app, w)
+    w._setting_changed("uv_mode", "preserve")
+    w._setting_changed("target_tris", 100)
+    w.converter._start()
+    _settle(app, w)
+    s = w.result.stats
+    assert s["uv_preserve_shortfall"] and s["triangles"] > 110
+    label = w.properties.info["Geometry"]
+    assert label.objectName() == "warn" and str(s["triangles"]) in label.text() and "100" in label.text()
+    assert "Preserve original UVs" in w.status.text()
+    assert QApplication.activeModalWidget() is None  # non-blocking
+    w._setting_changed("uv_mode", "atlas")
+    w.converter._start()
+    _settle(app, w)
+    assert not w.result.stats["uv_preserve_shortfall"] and w.properties.info["Geometry"].objectName() != "warn"
+    w.close()

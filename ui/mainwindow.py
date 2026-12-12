@@ -390,6 +390,11 @@ class MainWindow(QMainWindow):
         self.properties.set_info("UV", f"Atlas {s['atlas_width']}×{s['atlas_height']}, "
                                        f"{s['atlas_utilization'] * 100:.0f}% used")
         self.properties.set_info("Colour", f"{s['colors']} colours in use")
+        self._update_rig_info()
+        if s.get("uv_preserve_shortfall"):  # non-blocking: shown next to the controls, conversion still applies
+            self.properties.set_info("Geometry", f"Preserve original UVs reached {s['triangles']} of the "
+                                                 f"{s['target_triangles']} triangle target. Turn it off "
+                                                 "(UV tab) to reach the target.", warn=True)
         warn = [w for w in result.warnings]
         if warn:
             self.status.setText(self.status.text() + "  ·  ⚠ " + warn[0])

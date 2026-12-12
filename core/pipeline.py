@@ -272,6 +272,11 @@ def convert(scene: Scene, st: Settings, progress: Progress | None = None) -> Con
         keep = [i for i, f in enumerate(reduced) if len(f)]
         sources, reduced = [sources[i] for i in keep], [reduced[i] for i in keep]
     out_tris = sum(len(f) for f in reduced)
+    target = target_total(src_tris, st)
+    shortfall = st.uv_mode == "preserve" and out_tris > target * 1.1
+    if shortfall:
+        warnings.insert(0, f"Preserve original UVs stopped at {out_tris} triangles (target {target}): UV seams "
+                           "can't be collapsed. Turn off Preserve original UVs to reach the target.")
     if rigged:
         rec = recommended_min_tris(scene.joint_count(), sum(len(s.positions) for s in sources))
         if out_tris < rec:
@@ -295,7 +300,8 @@ def convert(scene: Scene, st: Settings, progress: Progress | None = None) -> Con
     times["total"] = time.perf_counter() - t0
     stats = {"source_triangles": src_tris, "triangles": out.triangle_count, "atlas_width": atlas.width,
              "atlas_height": atlas.height, "atlas_utilization": atlas.utilization, "colors": int(len(pal)),
-             "vertices": sum(m.positions.shape[0] for m in out.meshes), "times": times}
+             "vertices": sum(m.positions.shape[0] for m in out.meshes), "times": times,
+             "target_triangles": target, "uv_preserve_shortfall": shortfall}
     say("Done", 1.0)
     log.info("converted %d → %d triangles in %.2fs", src_tris, out.triangle_count, times["total"])
     return ConvertResult(scene=out, texture=tex, palette=pal, stats=stats, warnings=warnings)
