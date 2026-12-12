@@ -70,11 +70,14 @@ def test_shared_mesh_instances_become_separate_pieces(tmp_path):
 
 
 def test_missing_external_texture_is_reported(tmp_path):
+    # nested so the sibling-folder texture search cannot find other tests' files
+    d = tmp_path / "only" / "model"
+    d.mkdir(parents=True)
     s = meshes.cube()
-    write_gltf(s, tmp_path / "c.gltf")
-    for png in tmp_path.glob("*.png"):
+    write_gltf(s, d / "c.gltf")
+    for png in d.glob("*.png"):
         png.unlink()
-    r = read_gltf(tmp_path / "c.gltf")
+    r = read_gltf(d / "c.gltf")
     assert r.materials[0].base_color_tex.missing
 
 

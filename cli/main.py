@@ -121,6 +121,9 @@ def apply_args(a: argparse.Namespace, st: Settings, ex: ExportOptions) -> None:
 
 
 def run(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles may not encode every character
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     a = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO if a.verbose else logging.WARNING, format="%(levelname)s %(message)s")
     try:

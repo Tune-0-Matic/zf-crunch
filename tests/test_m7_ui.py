@@ -1,0 +1,87 @@
+"""UI tests. They need a Qt platform with OpenGL; they skip cleanly where there is none (headless CI)."""
+import numpy as np
+import pytest
+
+pytest.importorskip("PySide6")
+from PySide6.QtGui import QSurfaceFormat  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from core.pipeline import convert  # noqa: E402
+from core.settings import Settings  # noqa: E402
+from tests import meshes  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def app():
+    fmt = QSurfaceFormat()
+    fmt.setVersion(3, 3)
+    fmt.setProfile(QSurfaceFormat.CoreProfile)
+    QSurfaceFormat.setDefaultFormat(fmt)
+    a = QApplication.instance() or QApplication([])
+    yield a
+
+
+def test_headless_screenshot_has_no_gl_errors(app, tmp_path):
+    from ui.renderer import render_offscreen
+    r = convert(meshes.car(), Settings(target_tris=150, tex_size=64))
+    try:
+        img, err = render_offscreen(r.scene, (r.texture.data * 255).astype(np.uint8), (320, 240),
+                                    wireframe=True, show_atlas=True, dither=True)
+    except RuntimeError as exc:
+        pytest.skip(f"no OpenGL context: {exc}")
+    assert err == 0
+    img.save(str(tmp_path / "shot.png"))
+    px = np.array([[img.pixelColor(x, y).red() for x in range(0, 320, 8)] for y in range(0, 240, 8)])
+    assert px.max() > px.min()  # something other than background was drawn
+
+
+def test_window_convert_undo_redo(app, tmp_path):
+    from core.io_gltf import write_gltf
+    from ui.mainwindow import MainWindow
+    from ui.prefs import Prefs
+    write_gltf(meshes.torus(), tmp_path / "torus.glb")
+    w = MainWindow(Prefs())
+
+    def settle():
+        for _ in range(3):
+            w.converter.wait()
+            app.processEvents()
+            w.converter.timer.stop()
+            w.converter._start() if w.converter.pending or w.converter.timer.isActive() else None
+            w.converter.wait()
+            app.processEvents()
+
+    assert w.open_file(str(tmp_path / "torus.glb"))
+    settle()
+    assert w.result is not None and w.result.stats["triangles"] == 1000
+    w._setting_changed("target_tris", 400)
+    w.converter._start()
+    settle()
+    assert w.result.stats["triangles"] == 400
+    w.undo.undo()
+    w.converter._start()
+    settle()
+    assert w.settings.target_tris == 1000 and w.result.stats["triangles"] == 1000
+    w.undo.redo()
+    w.converter._start()
+    settle()
+    assert w.settings.target_tris == 400
+    w._piece_importance([w.scene.mesh_nodes()[0]], 2.0)
+    assert w.settings.override(w.scene.mesh_nodes()[0]).importance == 2.0
+    w.undo.undo()
+    assert w.settings.override(w.scene.mesh_nodes()[0]).importance == 1.0
+    w.close()
+
+
+def test_bad_file_does_not_crash(app, tmp_path, monkeypatch):
+    from ui import mainwindow
+    from ui.mainwindow import MainWindow
+    from ui.prefs import Prefs
+    shown = []
+    monkeypatch.setattr(mainwindow, "show_error", lambda *a, **k: shown.append(a))
+    bad = tmp_path / "bad.glb"
+    bad.write_bytes(b"not a glb")
+    w = MainWindow(Prefs())
+    assert not w.open_file(str(bad))
+    assert shown and w.scene is None
+    w.close()
