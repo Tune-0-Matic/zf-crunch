@@ -76,6 +76,9 @@ OBJ reader flips v. Matrices 4x4 used as M @ column vector.
   sphere 0.830/0.781, torus 0.776/0.754.
 - Suzanne 63k → 1k tris: 4.3 s (3.3 s decimation). c4 corvette 157k tris, 61 pieces → 1.5k @256 px: ~11 s.
 - 5k-tri sphere @256 px: atlas 2.3 s, AO adds ~0.45 s (target < 1 s).
+- M11 BEFORE (2026-12-12, idle CPU ~12 %, tools/benchmark.py, median of 3, load excluded):
+  Suzanne 63k→1k @128/16c 4.12 s (decimate 3.16) · Corvette 157k→1.5k @256/16c 10.38 s (decimate 7.84,
+  bake 1.39, atlas 0.82; load 1.77 s) · xatlas 5,096 tris @256 px 4.71 s. Targets: 1.5 s / 4 s / 1 s.
 - Test suite: default 163 passed + 1 skipped in ~90 s; `pytest -m slow` (9 Blender/Godot comparisons) ~30 s.
 
 ## Next
