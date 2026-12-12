@@ -3,13 +3,22 @@
 Resume here. Run tests: `.venv/Scripts/python -m pytest -q` (Windows) or `.venv/bin/python -m pytest -q`.
 Setup: `py -3.12 -m venv .venv && .venv/Scripts/python -m pip install -r requirements.txt -r requirements-dev.txt`
 
+## Standing rules (from the user; keep across compacts)
+1. Finish the step 2 trademark check, then make the repo private (`gh repo edit --visibility private`) and
+   confirm. Status 2026-12-12: done; no product names or clone wording; GitHub reports PRIVATE.
+2. Mark Blender/Godot comparison tests as slow and exclude them by default; report the new default suite
+   time. Status: done (`addopts = -m "not slow"`); default suite 163 passed + 1 skipped in ~88 s.
+3. Do NOT push any commits after a104dad until the user explicitly says so (a104dad is already on the PRIVATE remote from 2026-12-12; do not rewrite history).
+4. Then continue with M10. No M11 benchmarks until the CPU is idle (check load first; ffmpeg must be gone).
+5. Keep following the work-log rule (defined in user-level CLAUDE.md, not in this repo).
+
 ## Milestone order (agreed with the user)
 M1 → M2 → M3 (glTF) → M7 (UI, GLB first) → M8 (palettes/dither) → M9 (export, GLB/OBJ first) → M6 (bake extras)
 → M4 (FBX) → M5 (.blend) → M10 → M11 → M12. FBX and .blend get wired into the existing UI/export when they land.
 
 ## Agreed scope changes
 - Python 3.12 (3.11 not installed; every library has a 3.12 wheel).
-- Windows PyInstaller build locally; .github/workflows/build.yml for win/mac/linux marked "untested". Never push.
+- Windows PyInstaller build locally; .github/workflows/build.yml for win/mac/linux marked "untested".
 - Unity preset/script can only be verified by reading the FBX back (user does not use Unity).
 - Cut: 50 palettes → ~12 hardware palettes; palette editor without ranges/ramps/HSV (undo/redo kept);
   "soften island edges" dropped; "bake piece into texture" deferred.
@@ -82,7 +91,7 @@ OBJ reader flips v. Matrices 4x4 used as M @ column vector.
 - Test suite: default 163 passed + 1 skipped in ~90 s; `pytest -m slow` (9 Blender/Godot comparisons) ~30 s.
 
 ## Next
-- M11 (performance: wait for an idle CPU before benchmarking), M12 (build, CI, docs).
+- WAITING: user runs the GUI hands-on checklist and reports results. M11 starts only on "go" (check CPU idle + no ffmpeg first). Then M12 (build, CI, docs).
 - User asks (2026-12-12), required before M11 closes:
   1. Mixamo 'With Skin' FBX in test_assets/mixamo/ → tests/test_m4_fbx.py::test_mixamo_* (skip until the
      file exists) compare our reader, our writer and Blender's import; fix curve/layer handling if they fail.
