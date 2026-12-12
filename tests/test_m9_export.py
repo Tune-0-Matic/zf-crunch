@@ -137,6 +137,7 @@ func _initialize():
 """
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(_godot() is None, reason="Godot 4 not installed")
 def test_godot_imports_exports(tmp_path):
     proj = tmp_path / "proj"

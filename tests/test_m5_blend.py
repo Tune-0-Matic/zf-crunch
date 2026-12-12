@@ -17,7 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "test_assets"
 _BL_DIR = Path.home() / "Documents/Apps/Blender"
 BLENDER = next(iter(sorted(_BL_DIR.glob("*/blender.exe"))), None) if _BL_DIR.is_dir() else None
-needs_blender = pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
+
+
+def needs_blender(test):
+    """Slow (excluded by default, run with `pytest -m slow`) and skipped without Blender."""
+    return pytest.mark.slow(pytest.mark.skipif(BLENDER is None, reason="Blender not installed")(test))
+
 Z_TO_BLENDER = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # our Y-up back to Blender Z-up
 
 

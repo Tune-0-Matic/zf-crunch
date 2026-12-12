@@ -164,6 +164,7 @@ def test_ufbx_reads_our_files(tmp_path):
     assert _ufbx_counts(tmp_path / "car.fbx") == "5 0 0 204"
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
 def test_blender_imports_our_fbx_and_poses_match(tmp_path):
     s = meshes.skinned_cylinder()
@@ -245,6 +246,7 @@ def test_mixamo_reads_and_round_trips(tmp_path):
         assert np.allclose(_posed(s, t, True), _posed(back, t, True), atol=1e-4)
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(BLENDER is None, reason="Blender not installed")
 def test_mixamo_animation_matches_blender(tmp_path):
     """Blender's FBX importer (FBX-SDK-style evaluation) vs our reader, on the original file and on our re-export."""
