@@ -29,8 +29,9 @@ Command line (one or more files or glob patterns):
 .venv\Scripts\python -m cli models\*.glb --tris 800 --tex 128 --colors 16 --preset godot --out out
 ```
 
-`python -m cli --help` lists every option. Exit code 0 means every file converted; 1 means at least one
-failed; 2 means bad arguments.
+`--project scene.zfc` re-runs a project saved from the app (its model, settings and export options);
+flags given alongside it override the project. `python -m cli --help` lists every option.
+Exit code 0 means every file converted; 1 means at least one failed; 2 means bad arguments.
 
 ## Tests
 

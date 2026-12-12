@@ -8,7 +8,8 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence, QUndoCommand, QUndoStack
-from PySide6.QtWidgets import (QDockWidget, QFileDialog, QLabel, QMainWindow, QProgressBar, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QDockWidget, QFileDialog, QLabel, QMainWindow, QMessageBox, QProgressBar, QVBoxLayout,
+                               QWidget)
 
 from core.export import ExportOptions, export, preset
 from core.loader import EXTENSIONS, load_model
@@ -240,7 +241,16 @@ class MainWindow(QMainWindow):
         except ValueError as exc:
             show_error(self, "Cannot open project", str(exc))
             return
-        if self.open_file(proj.source, proj.settings):
+        source = proj.source
+        if not Path(source).is_file():  # the model moved: let the user point at it instead of failing
+            answer = QMessageBox.question(self, "Model not found", f"The project's model was not found:\n{source}\n\n"
+                                          "Locate it?")
+            if answer != QMessageBox.Yes:
+                return
+            source, _ = QFileDialog.getOpenFileName(self, "Locate model", str(Path(path).parent), MODEL_FILTER)
+            if not source:
+                return
+        if self.open_file(source, proj.settings):
             self.export_opts = proj.export
             self.project_path = path
 

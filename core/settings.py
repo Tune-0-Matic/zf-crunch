@@ -1,7 +1,43 @@
 """Every conversion setting in one JSON-serialisable dataclass (used by UI, CLI and .zfc projects)."""
 from __future__ import annotations
 
+import logging
 from dataclasses import asdict, dataclass, field, fields
+
+log = logging.getLogger(__name__)
+
+
+def typed_fields(cls, d: dict) -> dict:
+    """The keys of `d` that are fields of dataclass `cls` and whose values have the default's type
+    (ints accepted for floats, lists for tuples). Anything else is logged and dropped, so a hand-edited
+    or corrupt file falls back to defaults instead of crashing later in the pipeline."""
+    if not isinstance(d, dict):
+        return {}
+    defaults = cls()
+    out = {}
+    for f in fields(cls):
+        if f.name not in d:
+            continue
+        v, ref = d[f.name], getattr(defaults, f.name)
+        if ref is None:
+            ok = True
+        elif isinstance(ref, bool):
+            ok = isinstance(v, bool)
+        elif isinstance(ref, float):
+            ok = isinstance(v, (int, float)) and not isinstance(v, bool)
+            v = float(v) if ok else v
+        elif isinstance(ref, int):
+            ok = isinstance(v, int) and not isinstance(v, bool)
+        elif isinstance(ref, tuple):
+            ok = isinstance(v, (list, tuple)) and len(v) == len(ref)
+            v = tuple(v) if ok else v
+        else:
+            ok = isinstance(v, type(ref))
+        if ok:
+            out[f.name] = v
+        else:
+            log.warning("ignoring %s.%s = %r (expected %s)", cls.__name__, f.name, v, type(ref).__name__)
+    return out
 
 
 @dataclass
@@ -76,8 +112,12 @@ class Settings:
     @classmethod
     def from_dict(cls, d: dict) -> "Settings":
         """Build from a dict, ignoring unknown keys (older/newer project files)."""
-        names = {f.name for f in fields(cls)}
-        s = cls(**{k: v for k, v in d.items() if k in names})
-        s.piece_overrides = {str(k): PieceOverride(**v) if isinstance(v, dict) else v
-                             for k, v in (s.piece_overrides or {}).items()}
+        s = cls(**typed_fields(cls, d))
+        overrides = {}
+        for k, v in (s.piece_overrides or {}).items():
+            o = v if isinstance(v, PieceOverride) else PieceOverride(**typed_fields(PieceOverride, v))
+            if not (o.tris is None or (isinstance(o.tris, int) and not isinstance(o.tris, bool))):
+                o.tris = None
+            overrides[str(k)] = o
+        s.piece_overrides = overrides
         return s

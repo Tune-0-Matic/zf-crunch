@@ -19,7 +19,8 @@ log = logging.getLogger("zfcrunch")
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="zfcrunch", description="Convert 3D models into PS1-style game assets.")
-    p.add_argument("inputs", nargs="+", help="model files or glob patterns (.obj .gltf .glb .fbx .blend)")
+    p.add_argument("inputs", nargs="*", help="model files or glob patterns (.obj .gltf .glb .fbx .blend); "
+                                             "optional with --project, which names its own model")
     p.add_argument("--out", default="out", help="output folder (default: out)")
     p.add_argument("--project", help=".zfc project file to take settings from (flags override it)")
     g = p.add_argument_group("geometry")
@@ -123,7 +124,10 @@ def run(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):  # Windows consoles may not encode every character
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
-    a = build_parser().parse_args(argv)
+    parser = build_parser()
+    a = parser.parse_args(argv)
+    if not a.inputs and not a.project:
+        parser.error("give one or more model files, or --project")  # exits with code 2
     logging.basicConfig(level=logging.INFO if a.verbose else logging.WARNING, format="%(levelname)s %(message)s")
     try:
         project = Project.load(a.project) if a.project else Project()

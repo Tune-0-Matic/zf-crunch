@@ -65,15 +65,21 @@ OBJ reader flips v. Matrices 4x4 used as M @ column vector.
 - Extra: pymeshlab calls serialised with a lock (preview + batch in parallel crashed the process);
   UI shows a non-blocking Geometry-tab warning when Preserve original UVs misses the triangle target.
 
+- M10: .zfc projects (relative model path survives folder moves; app offers to locate a moved model),
+  type-validated loading for projects/export options/preferences (bad values fall back to defaults with a
+  log line instead of crashing later), preferences round trip + clamping + corrupt-file reset, UI scale
+  75-200 % and bitmap/plain font applied live, excepthook logs + friendly dialog, Texture Import dialog,
+  CLI `--project` without inputs (was unreachable: inputs were required). 16 tests.
+
 ## Measured numbers
 - Atlas utilisation, Pixel Size mode, padding 1 (tpu 16 / 64): cube 1.000/1.000, car 0.967/0.966,
   sphere 0.830/0.781, torus 0.776/0.754.
 - Suzanne 63k → 1k tris: 4.3 s (3.3 s decimation). c4 corvette 157k tris, 61 pieces → 1.5k @256 px: ~11 s.
 - 5k-tri sphere @256 px: atlas 2.3 s, AO adds ~0.45 s (target < 1 s).
-- Test suite: default 147 passed + 1 skipped in ~90 s; `pytest -m slow` (9 Blender/Godot comparisons) ~30 s.
+- Test suite: default 163 passed + 1 skipped in ~90 s; `pytest -m slow` (9 Blender/Godot comparisons) ~30 s.
 
 ## Next
-- M10 (projects/prefs tests), M11 (performance), M12 (build, CI, docs).
+- M11 (performance: wait for an idle CPU before benchmarking), M12 (build, CI, docs).
 - User asks (2026-12-12), required before M11 closes:
   1. Mixamo 'With Skin' FBX in test_assets/mixamo/ → tests/test_m4_fbx.py::test_mixamo_* (skip until the
      file exists) compare our reader, our writer and Blender's import; fix curve/layer handling if they fail.

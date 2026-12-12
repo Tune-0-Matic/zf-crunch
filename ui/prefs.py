@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import asdict, dataclass, field
 
 from core.export import config_dir
+from core.settings import typed_fields
 
 log = logging.getLogger(__name__)
 
@@ -34,8 +35,7 @@ class Prefs:
         p = config_dir() / "preferences.json"
         try:
             d = json.loads(p.read_text("utf-8")) if p.is_file() else {}
-            names = {f.name for f in fields(cls)}
-            prefs = cls(**{k: v for k, v in d.items() if k in names})
+            prefs = cls(**typed_fields(cls, d))
         except (OSError, ValueError, TypeError) as exc:
             log.warning("preferences reset (%s)", exc)
             prefs = cls()
