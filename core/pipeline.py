@@ -265,6 +265,12 @@ def convert(scene: Scene, st: Settings, progress: Progress | None = None) -> Con
     t = time.perf_counter()
     reduced = reduce(sources, st)
     times["decimate"] = time.perf_counter() - t
+    gone = [s.name for s, f in zip(sources, reduced) if len(f) == 0]
+    if gone:
+        warnings.append(f"{len(gone)} small piece(s) were reduced away ({', '.join(gone[:5])}"
+                        f"{', ...' if len(gone) > 5 else ''}). Use Pieces mode to keep them.")
+        keep = [i for i, f in enumerate(reduced) if len(f)]
+        sources, reduced = [sources[i] for i in keep], [reduced[i] for i in keep]
     out_tris = sum(len(f) for f in reduced)
     if rigged:
         rec = recommended_min_tris(scene.joint_count(), sum(len(s.positions) for s in sources))

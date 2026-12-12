@@ -82,10 +82,21 @@ def split_budget(tri_counts: list[int], total: int, overrides: dict[int, int] | 
     for i, t in overrides.items():
         out[i] = min(int(t), int(counts[i]))
     remaining = max(total - int(out.sum()), 0)
-    if free:
-        share = counts[free] / max(counts[free].sum(), 1) * remaining
-        share = np.maximum(share, np.minimum(counts[free], floor))
-        out[free] = np.minimum(np.rint(share), counts[free]).astype(np.int64)
+    free = np.array(free, np.int64)
+    if len(free):
+        lo = np.minimum(counts[free], floor)  # small pieces keep at least this
+        fixed = np.zeros(len(free), bool)
+        for _ in range(len(free)):  # pieces whose share falls under their floor get the floor
+            budget = remaining - lo[fixed].sum()
+            rest = counts[free][~fixed]
+            share = np.zeros(len(free))
+            share[~fixed] = rest / max(rest.sum(), 1) * max(budget, 0)
+            newly = ~fixed & (share < lo)
+            if not newly.any():
+                break
+            fixed |= newly
+        share[fixed] = lo[fixed]
+        out[free] = np.minimum(np.floor(share), counts[free]).astype(np.int64)
     return out.tolist()
 
 

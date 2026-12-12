@@ -7,6 +7,11 @@ from embreex import mesh_construction, rtcore_scene
 _CHUNK = 1 << 20
 
 
+def _buf(a: np.ndarray) -> np.ndarray:
+    """embree needs C-contiguous, writable float32 buffers (views from broadcast/frombuffer are not)."""
+    return np.require(a, np.float32, ["C", "W", "O"])
+
+
 class Tracer:
     """Ray caster over one triangle mesh."""
 
@@ -14,8 +19,7 @@ class Tracer:
         self.scene = rtcore_scene.EmbreeScene()
         self.empty = len(faces) == 0
         if not self.empty:
-            mesh_construction.TriangleMesh(self.scene, np.ascontiguousarray(positions, np.float32),
-                                           np.ascontiguousarray(faces, np.int32))
+            mesh_construction.TriangleMesh(self.scene, _buf(positions), np.require(faces, np.int32, ["C", "W", "O"]))
 
     def intersect(self, origins: np.ndarray, dirs: np.ndarray, tfar: np.ndarray | float | None = None):
         """Closest hit per ray: (prim id or -1, u, v, distance)."""
@@ -29,9 +33,8 @@ class Tracer:
         far = None if tfar is None else np.broadcast_to(np.asarray(tfar, np.float32), (n,))
         for s in range(0, n, _CHUNK):
             e = min(s + _CHUNK, n)
-            kw = {} if far is None else {"dists": np.ascontiguousarray(far[s:e])}
-            r = self.scene.run(np.ascontiguousarray(origins[s:e], np.float32),
-                               np.ascontiguousarray(dirs[s:e], np.float32), output=1, **kw)
+            kw = {} if far is None else {"dists": _buf(far[s:e])}
+            r = self.scene.run(_buf(origins[s:e]), _buf(dirs[s:e]), output=1, **kw)
             prim[s:e] = r["primID"]
             u[s:e], v[s:e], t[s:e] = r["u"], r["v"], r["tfar"]
         t[prim < 0] = np.inf
@@ -46,9 +49,8 @@ class Tracer:
         far = None if tfar is None else np.broadcast_to(np.asarray(tfar, np.float32), (n,))
         for s in range(0, n, _CHUNK):
             e = min(s + _CHUNK, n)
-            kw = {} if far is None else {"dists": np.ascontiguousarray(far[s:e])}
-            r = self.scene.run(np.ascontiguousarray(origins[s:e], np.float32),
-                               np.ascontiguousarray(dirs[s:e], np.float32), query="OCCLUDED", **kw)
+            kw = {} if far is None else {"dists": _buf(far[s:e])}
+            r = self.scene.run(_buf(origins[s:e]), _buf(dirs[s:e]), query="OCCLUDED", **kw)
             out[s:e] = np.asarray(r) >= 0
         return out
 
