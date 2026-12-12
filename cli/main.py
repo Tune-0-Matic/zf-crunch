@@ -8,10 +8,9 @@ import sys
 from pathlib import Path
 
 from core import dither
-from core.export import PRESETS, ExportOptions, export, preset
-from core.loader import EXTENSIONS, load_model
+from core.batch import convert_many
+from core.export import PRESETS, ExportOptions, preset
 from core.palettes import builtin, load_palette, to_hex
-from core.pipeline import convert
 from core.project import Project
 from core.settings import Settings
 
@@ -141,24 +140,19 @@ def run(argv: list[str] | None = None) -> int:
     if not inputs:
         print("error: no input files", file=sys.stderr)
         return 1
-    out_dir = Path(a.out)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    failures = 0
-    for path in inputs:
-        try:
-            scene = load_model(path)
-            result = convert(scene, st)
-            target = out_dir / (path.stem + "." + ex.format)
-            warnings = result.warnings + export(result.scene, target, ex, palette=result.palette)
-            s = result.stats
-            print(f"{path.name}: {s['source_triangles']} -> {s['triangles']} tris, {s['atlas_width']}x{s['atlas_height']} px, "
-                  f"{s['colors']} colours, {s['times']['total']:.2f}s -> {target}")
-            for w in warnings:
+    def report(_i: int, _n: int, item) -> None:
+        if item.ok:
+            st_ = item.stats
+            print(f"{item.source.name}: {st_['source_triangles']} -> {st_['triangles']} tris, "
+                  f"{st_['atlas_width']}x{st_['atlas_height']} px, {st_['colors']} colours, "
+                  f"{st_['times']['total']:.2f}s -> {item.output}")
+            for w in item.warnings:
                 print(f"  warning: {w}")
-        except Exception as exc:  # one bad file must not stop a batch; report it and fail at the end
-            failures += 1
-            log.debug("conversion failed", exc_info=True)
-            print(f"{path.name}: FAILED: {exc}", file=sys.stderr)
+        else:
+            print(f"{item.source.name}: FAILED: {item.message}", file=sys.stderr)
+
+    items = convert_many(inputs, st, ex, Path(a.out), progress=report)
+    failures = sum(not i.ok for i in items)
     return 1 if failures else 0
 
 

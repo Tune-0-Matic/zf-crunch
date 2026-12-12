@@ -147,6 +147,7 @@ class MainWindow(QMainWindow):
         self._action(fm, "Save Project &As…", self.save_project_as, "Ctrl+Shift+S")
         fm.addSeparator()
         self._action(fm, "&Export…", self.export_dialog, "Ctrl+E")
+        self._action(fm, "&Batch Convert…", self.batch_dialog, "Ctrl+B")
         fm.addSeparator()
         self._action(fm, "&Quit", self.close, QKeySequence.Quit)
         em = mb.addMenu("&Edit")
@@ -270,6 +271,10 @@ class MainWindow(QMainWindow):
         dlg = ExportDialog(self.export_opts, self.result, self.source_path, self.prefs, self)
         if dlg.exec():
             self.export_opts = dlg.options()
+
+    def batch_dialog(self) -> None:
+        from .batch_dialog import BatchDialog
+        BatchDialog(self.settings, self.export_opts, self.prefs, self).exec()
 
     # ------------------------------------------------------------------ settings + undo
     def _push(self, before: dict, text: str, key: str | None = None) -> None:

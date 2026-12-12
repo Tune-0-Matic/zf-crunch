@@ -83,9 +83,10 @@ def threshold_map(pattern: str, h: int, w: int) -> np.ndarray:
         return (m[y % 4, x % 4] + 0.5) / 16.0
     if pattern == "lines":
         return np.array([0.125, 0.625, 0.375, 0.875])[y % 4]
-    if pattern == "crosshatch":
-        a = np.minimum((x + y) % 4, (x - y) % 4)
-        return (np.array([0.0, 0.25, 0.5, 0.75])[a] + 0.125)
+    if pattern == "crosshatch":  # "\\" lines darken first, then "//" lines, then the gaps
+        a = (x + y) % 4 == 0
+        b = (x - y) % 4 == 0
+        return np.where(a & b, 0.125, np.where(a, 0.375, np.where(b, 0.625, 0.875)))
     raise ValueError(pattern)
 
 

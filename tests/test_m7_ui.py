@@ -85,3 +85,32 @@ def test_bad_file_does_not_crash(app, tmp_path, monkeypatch):
     assert not w.open_file(str(bad))
     assert shown and w.scene is None
     w.close()
+
+
+def test_palette_editor_edit_undo_redo(app):
+    from ui.palette_editor import PaletteEditor
+    ed = PaletteEditor(["#000000", "#ffffff", "#ff0000"], "Test")
+    ed.select(2)
+    ed.add()
+    assert len(ed.colors) == 4
+    ed._replace("#00ff00")
+    assert ed.colors[ed.current] == "#00ff00"
+    ed.stack.undo()
+    ed.stack.undo()
+    assert ed.colors == ["#000000", "#ffffff", "#ff0000"]
+    ed.stack.redo()
+    assert len(ed.colors) == 4
+    assert ed.result_palette()[0] == "Test"
+
+
+def test_dialogs_construct(app):
+    from core.export import ExportOptions
+    from ui.batch_dialog import BatchDialog
+    from ui.export_dialog import ExportDialog
+    from ui.prefs import Prefs
+    from ui.prefs_dialog import PreferencesDialog
+    r = convert(meshes.car(), Settings(target_tris=100, tex_size=32))
+    d = ExportDialog(ExportOptions(keep_separate=True), r, "car.glb", Prefs())
+    assert d.table.rowCount() == 5 and d.options().keep_separate
+    BatchDialog(Settings(), ExportOptions(), Prefs())
+    PreferencesDialog(Prefs())
