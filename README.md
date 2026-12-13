@@ -41,5 +41,6 @@ Exit code 0 means every file converted; 1 means at least one failed; 2 means bad
 ```
 
 The slow tests start Blender 5.x and Godot 4.x as subprocesses and compare their imports with ZF Crunch's
-own readers and writers; they skip when those programs are not installed. Tests that read files from
+own readers and writers; they skip when those programs are not found. Set `ZFCRUNCH_BLENDER` and
+`ZFCRUNCH_GODOT` to the executables, or put `blender` / `godot` on PATH. Tests that read files from
 `test_assets/` skip when the files are not present.

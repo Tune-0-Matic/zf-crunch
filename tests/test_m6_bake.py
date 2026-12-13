@@ -4,7 +4,7 @@ import numpy as np
 
 from core.bake import bake
 from core.pipeline import build_low, convert, gather, reduce, remove_hidden_faces
-from core.scene import Material, Mesh, Node, Scene, Texture
+from core.scene import Material, Node, Scene, Texture
 from core.settings import Settings
 from tests import meshes
 

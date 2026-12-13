@@ -133,8 +133,8 @@ def test_skinned_weights_after_half_reduction():
     assert np.allclose(m.weights.sum(1), 1.0, atol=1e-4)
 
 
-def test_rgb555_values_are_multiples_of_8():
-    r = convert(meshes.uv_sphere(), Settings(tex_size=32, colors=32, rgb555=True))
+def test_rgb555_values_are_multiples_of_8():  # raw 5-bit mode (v<<3); the default replicates bits (QA-19)
+    r = convert(meshes.uv_sphere(), Settings(tex_size=32, colors=32, rgb555=True, rgb555_raw=True))
     v = np.rint(r.texture.data[..., :3] * 255).astype(int)
     assert (v % 8 == 0).all()
 

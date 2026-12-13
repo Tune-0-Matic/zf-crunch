@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from . import mathutil
-from .scene import AnimationClip, Channel, Mesh, Node, Scene
+from .scene import Channel, Mesh, Node, Scene
 from .weld import weld_mesh
 
 log = logging.getLogger(__name__)
@@ -70,6 +70,24 @@ def preset(name: str) -> ExportOptions:
 
 # ------------------------------------------------------------------------------------- user presets
 
+def write_text_atomic(path: str | Path, text: str) -> None:
+    """Write via a temp file in the same folder + os.replace, so a crash or full disk never leaves a
+    half-written file (the old one stays intact)."""
+    import os
+    import tempfile
+    path = Path(path)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
 def config_dir() -> Path:
     """Per-user config folder (created on demand)."""
     import os
@@ -86,25 +104,25 @@ def config_dir() -> Path:
 
 
 def load_user_presets() -> dict[str, ExportOptions]:
-    p = config_dir() / "export_presets.json"
-    if not p.is_file():
-        return {}
     try:
+        p = config_dir() / "export_presets.json"
+        if not p.is_file():
+            return {}
         return {k: ExportOptions.from_dict(v) for k, v in json.loads(p.read_text("utf-8")).items()}
-    except (ValueError, TypeError) as exc:
-        log.warning("ignoring unreadable presets file %s: %s", p, exc)
+    except (OSError, ValueError, TypeError, AttributeError) as exc:  # AttributeError: JSON is not an object
+        log.warning("ignoring unreadable user presets: %s", exc)
         return {}
 
 
 def save_user_preset(name: str, opts: ExportOptions) -> None:
     presets = {k: v.to_dict() for k, v in load_user_presets().items()}
     presets[name] = opts.to_dict()
-    (config_dir() / "export_presets.json").write_text(json.dumps(presets, indent=2), "utf-8")
+    write_text_atomic(config_dir() / "export_presets.json", json.dumps(presets, indent=2))
 
 
 def delete_user_preset(name: str) -> None:
     presets = {k: v.to_dict() for k, v in load_user_presets().items() if k != name}
-    (config_dir() / "export_presets.json").write_text(json.dumps(presets, indent=2), "utf-8")
+    write_text_atomic(config_dir() / "export_presets.json", json.dumps(presets, indent=2))
 
 
 # ------------------------------------------------------------------------------------- scene shaping
@@ -199,7 +217,7 @@ def arrange(scene: Scene, opts: ExportOptions) -> tuple[Scene, list[str]]:
                 out.nodes[i].mesh = None
             out.meshes.append(merged)
             out.nodes.append(Node(name=Path(scene.source_path).stem or "model", translation=pv, mesh=len(out.meshes) - 1))
-        for skin, nodes in skinned.items():
+        for nodes in skinned.values():
             if len(nodes) > 1:
                 merged = _concat([out.meshes[out.nodes[i].mesh] for i in nodes], out.nodes[nodes[0]].name)
                 for i in nodes[1:]:

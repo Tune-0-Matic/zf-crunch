@@ -12,11 +12,11 @@ from core.io_gltf import read_gltf
 from core.loader import load_model
 from core.pipeline import convert
 from core.settings import Settings
+from tests.apps import find_blender
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "test_assets"
-_BL_DIR = Path.home() / "Documents/Apps/Blender"
-BLENDER = next(iter(sorted(_BL_DIR.glob("*/blender.exe"))), None) if _BL_DIR.is_dir() else None
+BLENDER = find_blender()
 
 
 def needs_blender(test):

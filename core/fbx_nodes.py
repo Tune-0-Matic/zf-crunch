@@ -103,6 +103,9 @@ def _read_node(data: bytes, pos: int, wide: bool):
     return node, end_off
 
 
+MAX_ARRAY_BYTES = 2 << 30
+
+
 def _read_prop(data: bytes, pos: int):
     t = data[pos:pos + 1]
     pos += 1
@@ -113,8 +116,11 @@ def _read_prop(data: bytes, pos: int):
         count, enc, clen = struct.unpack_from("<III", data, pos)
         pos += 12
         raw = data[pos:pos + clen]
-        if enc == 1:
-            raw = zlib.decompress(raw)
+        if enc == 1:  # inflate no more than the declared array size (guards against zlib bombs)
+            want = count * np.dtype(_ARRAY[t]).itemsize
+            if want > MAX_ARRAY_BYTES:
+                raise ValueError(f"FBX array of {want} bytes exceeds the {MAX_ARRAY_BYTES >> 30} GiB limit")
+            raw = zlib.decompressobj().decompress(raw, want)
         arr = np.frombuffer(raw, _ARRAY[t], count).copy()
         return arr, pos + clen
     if t in (b"S", b"R"):

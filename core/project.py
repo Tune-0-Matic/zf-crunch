@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .export import ExportOptions
+from .export import ExportOptions, write_text_atomic
 from .settings import Settings
 
 VERSION = 1
@@ -26,7 +26,7 @@ class Project:
             pass
         data = {"zfcrunch_project": VERSION, "source": src, "settings": self.settings.to_dict(),
                 "export": self.export.to_dict()}
-        path.write_text(json.dumps(data, indent=2), "utf-8")
+        write_text_atomic(path, json.dumps(data, indent=2))
 
     @classmethod
     def load(cls, path: str | Path) -> "Project":

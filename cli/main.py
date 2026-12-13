@@ -43,6 +43,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--quantizer", choices=["median_cut", "kmeans"])
     c.add_argument("--palette", help="palette file (.gpl .pal .act .hex .txt or image) or built-in name")
     c.add_argument("--rgb555", action="store_true", default=None, help="snap colours to PS1 15-bit")
+    c.add_argument("--rgb555-raw", action="store_true", default=None,
+                   help="with --rgb555: expand 5-bit as v<<3 (white = 248) instead of bit replication")
     c.add_argument("--dither", type=float, help="dither strength 0-1")
     c.add_argument("--dither-pattern", help="one of: " + ", ".join(dither.PATTERNS))
     c.add_argument("--brightness", type=float)
@@ -60,13 +62,16 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def expand_inputs(patterns: list[str]) -> list[Path]:
-    """Expand globs (Windows shells do not), keep order, drop duplicates."""
+def expand_inputs(patterns: list[str], unmatched: list[str] | None = None) -> list[Path]:
+    """Expand globs (Windows shells do not), keep order, drop duplicates. Patterns that match nothing
+    are appended to `unmatched`."""
+    unmatched = [] if unmatched is None else unmatched
     seen, out = set(), []
     for pat in patterns:
         hits = sorted(glob.glob(pat, recursive=True)) if any(ch in pat for ch in "*?[") else [pat]
         if not hits:
             log.error("no files match %s", pat)
+            unmatched.append(pat)
         for h in hits:
             key = str(Path(h).resolve()).lower()
             if key not in seen:
@@ -84,21 +89,29 @@ def resolve_palette(arg: str) -> tuple[str, list]:
     return name, to_hex(cols)
 
 
+RANGES = {"tris": (4, 500_000), "keep_percent": (0.1, 100.0), "tex": (4, 2048), "pixel_size": (1.0, 4096.0),
+          "occlusion": (0.0, 1.0), "relief": (0.0, 1.0), "alpha_cutoff": (0.0, 1.0), "colors": (2, 256),
+          "dither": (0.0, 1.0), "brightness": (-1.0, 1.0), "contrast": (-1.0, 1.0), "saturation": (-1.0, 1.0),
+          "resample_fps": (0.0, 240.0)}  # same limits as the app's controls
+
+
 def apply_args(a: argparse.Namespace, st: Settings, ex: ExportOptions) -> None:
     """Overlay explicit command-line flags onto project/default settings."""
+    for arg, (lo, hi) in RANGES.items():
+        v = getattr(a, arg)
+        if v is not None and not lo <= v <= hi:
+            raise ValueError(f"--{arg.replace('_', '-')} must be between {lo:g} and {hi:g} (got {v:g})")
     if a.tris is not None:
         st.target_mode, st.target_tris = "triangles", a.tris
     if a.keep_percent is not None:
         st.target_mode, st.keep_percent = "percent", a.keep_percent
     simple = {"mode": "reduce_mode", "remove_hidden": "remove_hidden", "tex": "tex_size", "uv_seed": "uv_seed",
               "occlusion": "occlusion", "relief": "relief", "alpha_cutoff": "alpha_cutoff", "colors": "colors",
-              "quantizer": "quantizer", "rgb555": "rgb555", "dither": "dither_strength",
+              "quantizer": "quantizer", "rgb555": "rgb555", "rgb555_raw": "rgb555_raw", "dither": "dither_strength",
               "brightness": "brightness", "contrast": "contrast", "saturation": "saturation"}
     for arg, attr in simple.items():
         if getattr(a, arg) is not None:
             setattr(st, attr, getattr(a, arg))
-    if a.tex is not None and not 4 <= a.tex <= 2048:
-        raise ValueError("--tex must be between 4 and 2048")
     if a.pixel_size is not None:
         st.pixel_size_mode, st.texels_per_unit = True, a.pixel_size
     if a.preserve_uvs:
@@ -108,7 +121,10 @@ def apply_args(a: argparse.Namespace, st: Settings, ex: ExportOptions) -> None:
     elif a.dither is not None and st.dither_pattern == "none" and a.dither > 0:
         st.dither_pattern = "bayer4"
     if a.light:
-        az, el, strength = (float(x) for x in a.light.split(","))
+        try:
+            az, el, strength = (float(x) for x in a.light.split(","))
+        except ValueError:
+            raise ValueError(f"--light needs three numbers AZ,EL,STRENGTH, e.g. 45,50,0.5 (got {a.light!r})") from None
         st.light_enabled, st.light_azimuth, st.light_elevation, st.light_strength = True, az, el, strength
     if a.palette:
         st.palette_name, st.palette = resolve_palette(a.palette)
@@ -138,7 +154,8 @@ def run(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    inputs = expand_inputs(a.inputs)
+    unmatched: list[str] = []
+    inputs = expand_inputs(a.inputs, unmatched)
     if not inputs and project.source:
         inputs = [Path(project.source)]
     if not inputs:
@@ -156,7 +173,7 @@ def run(argv: list[str] | None = None) -> int:
             print(f"{item.source.name}: FAILED: {item.message}", file=sys.stderr)
 
     items = convert_many(inputs, st, ex, Path(a.out), progress=report)
-    failures = sum(not i.ok for i in items)
+    failures = sum(not i.ok for i in items) + len(unmatched)  # a pattern that matched nothing was not converted
     return 1 if failures else 0
 
 

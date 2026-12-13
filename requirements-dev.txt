@@ -1,2 +1,3 @@
 pytest>=9
 pyinstaller>=6.22
+ufbx>=0.0.5  # only tests/test_m4_fbx.py (cross-reader check); the app does not use it

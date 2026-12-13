@@ -5,7 +5,7 @@ import json
 import logging
 from dataclasses import asdict, dataclass, field
 
-from core.export import config_dir
+from core.export import config_dir, write_text_atomic
 from core.settings import typed_fields
 
 log = logging.getLogger(__name__)
@@ -17,7 +17,6 @@ class Prefs:
     pixel_font: bool = True  # False = plain sans-serif
     default_preset: str = "godot"
     recent_files: list = field(default_factory=list)
-    preview_res: str = "320x240"
     last_dir: str = ""
 
     def add_recent(self, path: str, limit: int = 10) -> None:
@@ -26,14 +25,14 @@ class Prefs:
 
     def save(self) -> None:
         try:
-            (config_dir() / "preferences.json").write_text(json.dumps(asdict(self), indent=2), "utf-8")
+            write_text_atomic(config_dir() / "preferences.json", json.dumps(asdict(self), indent=2))
         except OSError as exc:
             log.warning("cannot save preferences: %s", exc)
 
     @classmethod
     def load(cls) -> "Prefs":
-        p = config_dir() / "preferences.json"
         try:
+            p = config_dir() / "preferences.json"
             d = json.loads(p.read_text("utf-8")) if p.is_file() else {}
             prefs = cls(**typed_fields(cls, d))
         except (OSError, ValueError, TypeError) as exc:

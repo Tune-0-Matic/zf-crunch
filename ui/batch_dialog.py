@@ -35,7 +35,7 @@ class BatchDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Batch Convert")
         self.settings, self.export_opts, self.prefs = copy.deepcopy(settings), export_opts, prefs
-        self.cancel_requested = False
+        self.cancel_requested = self.running = self.closing = False
         pal = settings.palette_name if settings.palette else f"generated per model ({settings.colors} colours)"
         info = QLabel(f"Every model is converted with the current settings.\nPalette: {pal}")
         info.setWordWrap(True)
@@ -107,6 +107,7 @@ class BatchDialog(QDialog):
         key = self.preset.currentData()
         ex = copy.deepcopy(self.export_opts) if key is None else preset(key)
         self.cancel_requested = False
+        self.running = True
         self.run_btn.setEnabled(False)
         self.bar.setRange(0, len(paths))
         self.bar.setValue(0)
@@ -124,10 +125,21 @@ class BatchDialog(QDialog):
             self.log.appendPlainText(f"✘ {item.source.name}: {item.message}")
 
     def _done(self) -> None:
+        self.running = False
         self.run_btn.setEnabled(True)
         self.log.appendPlainText("Done.")
+        if self.closing:
+            super().reject()
 
     def _close(self) -> None:
-        self.cancel_requested = True
-        self.pool.waitForDone()
-        self.accept()
+        self.reject()
+
+    def reject(self) -> None:
+        """Close, Esc and the window X all cancel a running batch; the dialog closes once the current
+        file finishes, and the window stays responsive meanwhile."""
+        if self.running:
+            self.cancel_requested = self.closing = True
+            self.run_btn.setEnabled(False)
+            self.log.appendPlainText("Cancelling after the current file…")
+            return
+        super().reject()

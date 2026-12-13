@@ -84,6 +84,7 @@ class Settings:
     colors: int = 16
     quantizer: str = "median_cut"  # median_cut | kmeans
     rgb555: bool = False
+    rgb555_raw: bool = False  # expand 5-bit colour as c << 3 (0..248) instead of bit replication (0..255)
     palette: list | None = None  # fixed palette as "#rrggbb" strings; None = generate
     palette_name: str = ""
     dither_pattern: str = "none"

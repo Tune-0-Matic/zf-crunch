@@ -7,3 +7,4 @@ dist/
 out/
 *.log
 test_assets/
+*.egg-info/

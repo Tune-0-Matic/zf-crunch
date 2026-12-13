@@ -11,7 +11,7 @@ from PySide6.QtGui import QAction, QKeySequence, QUndoCommand, QUndoStack
 from PySide6.QtWidgets import (QDockWidget, QFileDialog, QLabel, QMainWindow, QMessageBox, QProgressBar, QVBoxLayout,
                                QWidget)
 
-from core.export import ExportOptions, export, preset
+from core.export import ExportOptions, preset
 from core.loader import EXTENSIONS, load_model
 from core.palettes import load_palette, to_hex
 from core.project import Project
@@ -276,6 +276,10 @@ class MainWindow(QMainWindow):
     def export_dialog(self) -> None:
         if self.result is None:
             show_error(self, "Nothing to export", "Open a model and wait for the conversion to finish.")
+            return
+        c = self.converter
+        if c.running or c.pending or c.timer.isActive():  # the shown result is about to be replaced
+            show_error(self, "Conversion in progress", "Wait for the current conversion to finish, then export.")
             return
         from .export_dialog import ExportDialog
         dlg = ExportDialog(self.export_opts, self.result, self.source_path, self.prefs, self)

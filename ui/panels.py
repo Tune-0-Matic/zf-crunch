@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import numpy as np
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QImage, QIntValidator, QPainter, QPixmap
+from PySide6.QtGui import QColor, QImage, QIntValidator, QPainter, QPixmap
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QFormLayout, QHBoxLayout, QHeaderView,
-                               QInputDialog, QLabel, QMenu, QPushButton, QScrollArea, QSizePolicy, QSlider,
+                               QInputDialog, QLabel, QMenu, QScrollArea, QSizePolicy, QSlider,
                                QSpinBox, QTabWidget, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from core import dither
@@ -50,6 +50,7 @@ COLOUR = [
     ("int", "colors", "Colours", 2, 256, 1),
     ("combo", "quantizer", "Quantiser", [("median_cut", "Median cut"), ("kmeans", "K-means")]),
     ("check", "rgb555", "Snap to RGB555 (PS1)"),
+    ("check", "rgb555_raw", "Raw 5-bit (v<<3, white = 248)"),
     ("palette", "palette", "Palette"),
     ("combo", "dither_pattern", "Dither", [(p, dither.LABELS[p]) for p in dither.PATTERNS]),
     ("slider", "dither_strength", "Dither strength", 0.0, 1.0),

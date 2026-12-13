@@ -108,23 +108,29 @@ def nearest(points: np.ndarray, centres: np.ndarray, chunk: int = 65536) -> np.n
     return out
 
 
-def snap_rgb555(rgb: np.ndarray) -> np.ndarray:
-    """PS1 15-bit colour: 5 bits per channel, stored as 8-bit value c5 * 8 (so 0..248, multiples of 8)."""
-    c5 = np.clip(np.rint(np.asarray(rgb) * 255 / 8), 0, 31)
-    return c5 * 8 / 255.0
+def snap_rgb555(rgb: np.ndarray, raw: bool = False) -> np.ndarray:
+    """PS1 15-bit colour, 5 bits per channel, expanded back to 8 bits by bit replication
+    ((c5 << 3) | (c5 >> 2): 0..255, so white stays white), or with raw=True as plain c5 << 3 (0..248)."""
+    rgb = np.asarray(rgb)
+    if raw:
+        c5 = np.clip(np.rint(rgb * 255 / 8), 0, 31).astype(np.int64)
+        return (c5 << 3) / 255.0
+    c5 = np.clip(np.rint(rgb * 31), 0, 31).astype(np.int64)
+    return ((c5 << 3) | (c5 >> 2)) / 255.0
 
 
-def make_palette(rgb: np.ndarray, k: int, method: str = "median_cut", rgb555: bool = False) -> np.ndarray:
+def make_palette(rgb: np.ndarray, k: int, method: str = "median_cut", rgb555: bool = False,
+                 rgb555_raw: bool = False) -> np.ndarray:
     """Palette from pixels: (≤k, 3) 0..1, unique, sorted by OKLab lightness for stable output."""
     k = int(np.clip(k, 2, 256))
     if len(rgb) == 0:
         return np.zeros((1, 3))
     pal = kmeans(rgb, k) if method == "kmeans" else median_cut(rgb, k)
-    return finish_palette(pal, rgb555)
+    return finish_palette(pal, rgb555, rgb555_raw)
 
 
-def finish_palette(pal: np.ndarray, rgb555: bool) -> np.ndarray:
-    pal = snap_rgb555(pal) if rgb555 else np.rint(np.clip(pal, 0, 1) * 255) / 255.0
+def finish_palette(pal: np.ndarray, rgb555: bool, rgb555_raw: bool = False) -> np.ndarray:
+    pal = snap_rgb555(pal, rgb555_raw) if rgb555 else np.rint(np.clip(pal, 0, 1) * 255) / 255.0
     pal = np.unique(np.round(pal * 255).astype(np.int64), axis=0) / 255.0
     return pal[np.argsort(to_oklab(pal)[:, 0], kind="stable")]
 

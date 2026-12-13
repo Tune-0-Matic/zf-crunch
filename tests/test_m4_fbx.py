@@ -13,11 +13,11 @@ from core.loader import load_model
 from core.pipeline import convert
 from core.settings import Settings
 from tests import meshes
+from tests.apps import find_blender
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "test_assets"
-BLENDER = next(iter(sorted((Path.home() / "Documents/Apps/Blender").glob("*/blender.exe"))), None) \
-    if (Path.home() / "Documents/Apps/Blender").is_dir() else None
+BLENDER = find_blender()
 
 
 def _posed(scene, t=None, skinned_only=False):

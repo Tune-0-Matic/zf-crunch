@@ -159,7 +159,7 @@ def build_low(sources: list[SourcePiece], reduced: list[np.ndarray], st: Setting
                         texels_per_unit=st.texels_per_unit if st.pixel_size_mode else None,
                         padding=st.padding, existing_uvs=existing)
     lows = []
-    for s, used, ap, (lp, lf, _) in zip(sources, used_lists, atlas.pieces, meshes):
+    for s, used, ap in zip(sources, used_lists, atlas.pieces):
         src_v = used[ap.xref]
         pos = s.positions[src_v]
         # smooth normals over welded positions: stable ray directions for the bake
@@ -184,9 +184,10 @@ def colourise(img: np.ndarray, filled: np.ndarray, st: Settings) -> tuple[np.nda
     solid = alpha >= st.alpha_cutoff if has_alpha else np.ones(alpha.shape, bool)
     use = filled & solid
     if st.palette:
-        pal = colour.finish_palette(np.array([hex_to_rgb(c) for c in st.palette]), st.rgb555)
+        pal = colour.finish_palette(np.array([hex_to_rgb(c) for c in st.palette]), st.rgb555, st.rgb555_raw)
     else:
-        pal = colour.make_palette(rgb[use] if use.any() else rgb.reshape(-1, 3), st.colors, st.quantizer, st.rgb555)
+        pal = colour.make_palette(rgb[use] if use.any() else rgb.reshape(-1, 3), st.colors, st.quantizer, st.rgb555,
+                                   st.rgb555_raw)
     idx = dither.apply(rgb, use, pal, st.dither_pattern, st.dither_strength)
     out = np.concatenate([pal[idx], solid[..., None].astype(np.float64)], axis=2).astype(np.float32)
     return out, pal

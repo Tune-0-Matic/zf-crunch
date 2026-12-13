@@ -19,12 +19,25 @@ _PRIM = {"char": ("b", 1), "uchar": ("B", 1), "short": ("h", 2), "ushort": ("H",
          "int32_t": ("i", 4), "uint32_t": ("I", 4), "long": ("i", 4), "ulong": ("I", 4), "bool": ("?", 1)}
 
 
+MAX_DECOMPRESSED = 2 << 30  # 2 GiB: refuse decompression bombs instead of exhausting memory
+
+
+def _read_capped(stream) -> bytes:
+    out = bytearray()
+    while chunk := stream.read(1 << 24):
+        out += chunk
+        if len(out) > MAX_DECOMPRESSED:
+            raise ValueError(f"file expands to more than {MAX_DECOMPRESSED >> 30} GiB; refusing to load it")
+    return bytes(out)
+
+
 def decompress(data: bytes) -> bytes:
     if data[:4] == b"\x28\xb5\x2f\xfd":
         import zstandard
-        return zstandard.ZstdDecompressor().stream_reader(data).read()
+        return _read_capped(zstandard.ZstdDecompressor().stream_reader(data))
     if data[:2] == b"\x1f\x8b":
-        return gzip.decompress(data)
+        import io
+        return _read_capped(gzip.GzipFile(fileobj=io.BytesIO(data)))
     return data
 
 

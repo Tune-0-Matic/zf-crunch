@@ -204,7 +204,7 @@ def write_obj(scene: Scene, path: str | Path, texture_stem: str | None = None,
         mtl.append("")
     mtl_path.write_text("\n".join(mtl), encoding="utf-8")
 
-    out = [f"# ZF Crunch OBJ export", f"mtllib {mtl_path.name}"]
+    out = ["# ZF Crunch OBJ export", f"mtllib {mtl_path.name}"]
     world = scene.world_matrices()
     ov = ot = on = 0
     for ni in scene.mesh_nodes():

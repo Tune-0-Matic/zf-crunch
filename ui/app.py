@@ -15,13 +15,18 @@ log = logging.getLogger("zfcrunch")
 
 
 def setup_logging() -> str:
-    path = config_dir() / "zfcrunch.log"
-    handler = logging.handlers.RotatingFileHandler(path, maxBytes=2_000_000, backupCount=2, encoding="utf-8")
+    """Log to the config folder; if it cannot be created or written, log to the console instead."""
+    try:
+        path = str(config_dir() / "zfcrunch.log")
+        handler = logging.handlers.RotatingFileHandler(path, maxBytes=2_000_000, backupCount=2, encoding="utf-8")
+    except OSError as exc:
+        path = f"the console (log file unavailable: {exc})"
+        handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root = logging.getLogger()
     root.setLevel(logging.INFO)
     root.addHandler(handler)
-    return str(path)
+    return path
 
 
 def install_excepthook(log_path: str) -> None:
