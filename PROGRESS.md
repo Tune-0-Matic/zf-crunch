@@ -10,7 +10,6 @@ Setup: `py -3.12 -m venv .venv && .venv/Scripts/python -m pip install -r require
    time. Status: done (`addopts = -m "not slow"`); default suite 163 passed + 1 skipped in ~88 s.
 3. Do NOT push any commits after a104dad until the user explicitly says so (a104dad is already on the PRIVATE remote from 2026-12-12; do not rewrite history).
 4. Then continue with M10. No M11 benchmarks until the CPU is idle (check load first; ffmpeg must be gone).
-5. Keep following the work-log rule (defined in user-level CLAUDE.md, not in this repo).
 
 ## Milestone order (agreed with the user)
 M1 → M2 → M3 (glTF) → M7 (UI, GLB first) → M8 (palettes/dither) → M9 (export, GLB/OBJ first) → M6 (bake extras)
@@ -80,6 +79,12 @@ OBJ reader flips v. Matrices 4x4 used as M @ column vector.
   75-200 % and bitmap/plain font applied live, excepthook logs + friendly dialog, Texture Import dialog,
   CLI `--project` without inputs (was unreachable: inputs were required). 16 tests.
 
+- QA sweep (2026-12-12, qa/QA_SHEET.csv + qa/README.md, re-verified 2026-12-13): 19 fixed, QA-20
+  (unsaved-changes prompt) deferred as a feature. Batch never overwrites sources ('_crunch' suffix in the source folder) or
+  same-name inputs ('_2'); CLI range checks; atomic JSON saves; startup survives an unusable config folder;
+  2 GiB decompression caps; RGB555 bit replication (white = 255) + raw 5-bit option; stale-export guard; batch
+  Esc/Close cancel without freezing; ZFCRUNCH_BLENDER env var; pyproject deps. tests/test_qa_regressions.py.
+
 ## Measured numbers
 - Atlas utilisation, Pixel Size mode, padding 1 (tpu 16 / 64): cube 1.000/1.000, car 0.967/0.966,
   sphere 0.830/0.781, torus 0.776/0.754.
@@ -88,7 +93,7 @@ OBJ reader flips v. Matrices 4x4 used as M @ column vector.
 - M11 BEFORE (2026-12-12, idle CPU ~12 %, tools/benchmark.py, median of 3, load excluded):
   Suzanne 63k→1k @128/16c 4.12 s (decimate 3.16) · Corvette 157k→1.5k @256/16c 10.38 s (decimate 7.84,
   bake 1.39, atlas 0.82; load 1.77 s) · xatlas 5,096 tris @256 px 4.71 s. Targets: 1.5 s / 4 s / 1 s.
-- Test suite: default 163 passed + 1 skipped in ~90 s; `pytest -m slow` (9 Blender/Godot comparisons) ~30 s.
+- Test suite: default 190 passed + 1 skipped in ~100 s; `pytest -m slow` (9 Blender/Godot comparisons) ~30 s.
 
 ## Next
 - WAITING: user runs the GUI hands-on checklist and reports results. M11 starts only on "go" (check CPU idle + no ffmpeg first). Then M12 (build, CI, docs).
